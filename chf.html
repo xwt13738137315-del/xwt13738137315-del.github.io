@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>杭州市中医院 心衰患者出入量管理表</title>
+<style>
+    body {
+        font-family: "Microsoft YaHei", sans-serif;
+        background-color: #f3f8fb;
+        margin: 0;
+        padding: 20px;
+        color: #333;
+    }
+    h1 {
+        text-align: center;
+        color: #2c6fa0;
+        margin-bottom: 20px;
+    }
+    .info-section {
+        text-align: center;
+        margin-bottom: 20px;
+        background-color: #ffffff;
+        padding: 10px;
+        border-radius: 8px;
+        box-shadow: 0 0 6px rgba(0,0,0,0.1);
+    }
+    .info-section label {
+        margin: 0 6px;
+        font-weight: bold;
+        color: #2c6fa0;
+    }
+    .info-section input {
+        margin: 5px;
+        padding: 5px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        text-align: center;
+        width: 120px;
+    }
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        background-color: white;
+        box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    th, td {
+        border: 1px solid #d1dce6;
+        padding: 10px;
+        text-align: center;
+    }
+    th {
+        background-color: #e6f0fa;
+        color: #2c6fa0;
+    }
+    input[type="number"] {
+        width: 90%;
+        padding: 5px;
+        border: 1px solid #ccc;
+        border-radius: 6px;
+        text-align: center;
+    }
+    .summary {
+        font-weight: bold;
+        background-color: #f0f6fb;
+    }
+    button {
+        background-color: #2c6fa0;
+        color: white;
+        border: none;
+        padding: 10px 20px;
+        margin-top: 15px;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 16px;
+    }
+    button:hover {
+        background-color: #3c8ac4;
+    }
+    .signature {
+        margin-top: 40px;
+        font-size: 18px;
+    }
+</style>
+</head>
+<body>
+
+<h1>杭州市中医院 心衰患者出入量管理表</h1>
+
+<div class="info-section">
+    <label>患者姓名：</label><input type="text" id="patientName" placeholder="请输入姓名">
+    <label>住院号：</label><input type="text" id="patientID" placeholder="请输入住院号">
+    <label>日期：</label><input type="date" id="date">
+    <label>体重(kg)：</label><input type="number" id="weight" placeholder="输入体重">
+</div>
+
+<table id="fluidTable">
+    <thead>
+        <tr>
+            <th>时间段</th>
+            <th>饮水量(ml)</th>
+            <th>餐食汤/粥(ml)</th>
+            <th>其他摄入(药/奶)(ml)</th>
+            <th>输液量(ml)</th>
+            <th>尿量(ml)</th>
+            <th>大便(个鸡蛋)</th>
+        </tr>
+    </thead>
+    <tbody>
+        <tr>
+            <td>07:00 - 17:00</td>
+            <td><input type="number" id="water1"></td>
+            <td><input type="number" id="food1"></td>
+            <td><input type="number" id="other1"></td>
+            <td><input type="number" id="infusion1"></td>
+            <td><input type="number" id="urine1"></td>
+            <td><input type="number" id="stool1"></td>
+        </tr>
+        <tr>
+            <td>17:00 - 01:00</td>
+            <td><input type="number" id="water2"></td>
+            <td><input type="number" id="food2"></td>
+            <td><input type="number" id="other2"></td>
+            <td><input type="number" id="infusion2"></td>
+            <td><input type="number" id="urine2"></td>
+            <td><input type="number" id="stool2"></td>
+        </tr>
+        <tr>
+            <td>01:00 - 07:00</td>
+            <td><input type="number" id="water3"></td>
+            <td><input type="number" id="food3"></td>
+            <td><input type="number" id="other3"></td>
+            <td><input type="number" id="infusion3"></td>
+            <td><input type="number" id="urine3"></td>
+            <td><input type="number" id="stool3"></td>
+        </tr>
+        <tr class="summary">
+            <td>合计</td>
+            <td id="sumWater">0</td>
+            <td id="sumFood">0</td>
+            <td id="sumOther">0</td>
+            <td id="sumInfusion">0</td>
+            <td id="sumUrine">0</td>
+            <td id="sumStool">0</td>
+        </tr>
+        <tr class="summary">
+            <td colspan="7">入量总和：<span id="totalIn">0</span> ml　　出量总和：<span id="totalOut">0</span> ml　　差值：<span id="balance">0</span> ml</td>
+        </tr>
+    </tbody>
+</table>
+
+<div style="text-align:center;">
+    <button onclick="calculate()">计算出入量</button>
+    <button onclick="exportExcel()">导出Excel</button>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+function calculate() {
+    let totalIn = 0, totalOut = 0;
+    let sumWater = 0, sumFood = 0, sumOther = 0, sumInfusion = 0, sumUrine = 0, sumStool = 0;
+
+    for (let i = 1; i <= 3; i++) {
+        let w = Number(document.getElementById(`water${i}`).value) || 0;
+        let f = Number(document.getElementById(`food${i}`).value) || 0;
+        let o = Number(document.getElementById(`other${i}`).value) || 0;
+        let inf = Number(document.getElementById(`infusion${i}`).value) || 0;
+        let u = Number(document.getElementById(`urine${i}`).value) || 0;
+        let s = Number(document.getElementById(`stool${i}`).value) || 0;
+
+        sumWater += w; sumFood += f; sumOther += o; sumInfusion += inf; sumUrine += u; sumStool += s * 50; // 每个鸡蛋50ml
+    }
+
+    totalIn = sumWater + sumFood + sumOther + sumInfusion;
+    totalOut = sumUrine + sumStool;
+
+    document.getElementById("sumWater").textContent = sumWater;
+    document.getElementById("sumFood").textContent = sumFood;
+    document.getElementById("sumOther").textContent = sumOther;
+    document.getElementById("sumInfusion").textContent = sumInfusion;
+    document.getElementById("sumUrine").textContent = sumUrine;
+    document.getElementById("sumStool").textContent = sumStool;
+    document.getElementById("totalIn").textContent = totalIn;
+    document.getElementById("totalOut").textContent = totalOut;
+    document.getElementById("balance").textContent = totalIn - totalOut;
+}
+
+function exportExcel() {
+    calculate();
+    const date = document.getElementById("date").value || "未填写日期";
+    const patientName = document.getElementById("patientName").value || "未填写姓名";
+    const patientID = document.getElementById("patientID").value || "未填写住院号";
+    const weight = document.getElementById("weight").value || "未填写体重";
+    
+    const wb = XLSX.utils.book_new();
+    const ws_data = [
+        ["杭州市中医院 心衰患者出入量管理表"],
+        ["患者姓名", patientName, "住院号", patientID, "日期", date, "体重(kg)", weight],
+        [],
+        ["时间段", "饮水量(ml)", "餐食汤/粥(ml)", "其他摄入(ml)", "输液量(ml)", "尿量(ml)", "大便(ml)"],
+    ];
+    for (let i = 1; i <= 3; i++) {
+        const stool_ml = (Number(document.getElementById(`stool${i}`).value) || 0) * 50;
+        ws_data.push([
+            ["07:00 - 17:00", "17:00 - 01:00", "01:00 - 07:00"][i - 1],
+            document.getElementById(`water${i}`).value || 0,
+            document.getElementById(`food${i}`).value || 0,
+            document.getElementById(`other${i}`).value || 0,
+            document.getElementById(`infusion${i}`).value || 0,
+            document.getElementById(`urine${i}`).value || 0,
+            stool_ml
+        ]);
+    }
+    ws_data.push([]);
+    ws_data.push(["入量总和", document.getElementById("totalIn").textContent + " ml"]);
+    ws_data.push(["出量总和", document.getElementById("totalOut").textContent + " ml"]);
+    ws_data.push(["差值", document.getElementById("balance").textContent + " ml"]);
+    ws_data.push([]);
+
+    const ws = XLSX.utils.aoa_to_sheet(ws_data);
+    XLSX.utils.book_append_sheet(wb, ws, "出入量记录");
+    XLSX.writeFile(wb, `心衰出入量记录_${patientName}_${date}.xlsx`);
+}
+</script>
+
+</body>
+</html>
